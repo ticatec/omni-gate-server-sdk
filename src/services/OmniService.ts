@@ -1,69 +1,69 @@
-import OmniServiceApi, {OmniGateConfigOptions} from "../core/OmniServiceApi";
+import CommonServiceApi, {OmniGateConfigOptions} from "../core/CommonServiceApi";
 
 /**
- * OmniGate 服务类（单例模式）
+ * OmniGate Service (Singleton Pattern)
  *
- * 提供访问 OmniGate API 的所有方法
+ * Provides access to all OmniGate API methods
  *
  * @example
  * ```typescript
- * // 初始化服务
+ * // Initialize service
  * const omniService = OmniService.initialize({
  *   portal: 'https://api.omnigate.example.com',
  *   timeout: 30000
  * });
  *
- * // 获取实例
+ * // Get instance
  * const service = OmniService.getInstance();
  *
- * // 调用 API
+ * // Call API
  * const token = await service.retrieveToken('tenant123', 'category1', 'user123');
  * ```
  */
-export default class OmniService extends OmniServiceApi {
+export default class OmniService extends CommonServiceApi {
 
     /**
-     * 单例实例
+     * Singleton instance
      * @private
      */
     private static instance: OmniService;
 
     /**
-     * 私有构造函数，防止直接实例化
+     * Private constructor to prevent direct instantiation
+     * @param config - Configuration options
      * @private
-     * @param conf
      */
-    private constructor(conf: OmniGateConfigOptions) {
-        super(conf);
+    private constructor(config: OmniGateConfigOptions) {
+        super(config);
     }
 
     /**
-     * 获取 OmniService 单例实例
-     * @returns OmniService 实例，如果未初始化则返回 undefined
+     * Get OmniService singleton instance
+     * @returns OmniService instance, or undefined if not initialized
      */
     static getInstance() {
         return OmniService.instance;
     }
 
     /**
-     * 初始化 OmniService 单例实例
-     * @returns OmniService 实例
-     * @param conf
+     * Initialize OmniService singleton instance
+     * @param config - Configuration options
+     * @returns OmniService instance
      */
-    static initialize(conf: OmniGateConfigOptions) {
+    static initialize(config: OmniGateConfigOptions) {
         if (!OmniService.instance) {
-            OmniService.instance = new OmniService(conf);
+            OmniService.instance = new OmniService(config);
         }
         return OmniService.instance;
     }
 
     /**
-     * 把指定的微信员工和登录账号进行绑定
-     * @param tenantCode - 租户代码
-     * @param category - 分类
-     * @param userTag - 用户标签（如企业微信用户ID）
-     * @param accountCode - 登录账号代码
-     * @returns 绑定结果
+     * Link user account with login account
+     * @param tenantCode - Tenant code
+     * @param category - Category
+     * @param userTag - User tag (e.g., WeCom user ID, employee ID)
+     * @param accountCode - Login account code
+     * @returns Binding result
      */
     async linkOmniAccount(tenantCode: string, category: string, userTag: string, accountCode: string): Promise<any> {
         const data = {
@@ -76,9 +76,9 @@ export default class OmniService extends OmniServiceApi {
     }
 
     /**
-     * 刷新访问令牌
-     * @param user - 用户信息对象
-     * @returns 新的访问令牌
+     * Refresh access token
+     * @param user - User information object
+     * @returns New access token
      */
     async refreshToken(user: any): Promise<any> {
         const headers = {"user": encodeURIComponent(JSON.stringify(user))};
@@ -86,10 +86,10 @@ export default class OmniService extends OmniServiceApi {
     }
 
     /**
-     * 获取测试用的虚拟令牌
-     * @param tenantCode - 租户代码
-     * @param params - 请求参数，包含 wecomUserId 和 name 等信息
-     * @returns 虚拟令牌
+     * Retrieve dummy user token for system operations
+     * @param tenantCode - Tenant code
+     * @param params - Request parameters, including userId, name, etc.
+     * @returns Dummy user token for system operations
      */
     async retrieveDummyToken(tenantCode: string, params: any): Promise<any> {
         const headers = {"tenant-code": tenantCode};
@@ -97,11 +97,11 @@ export default class OmniService extends OmniServiceApi {
     }
 
     /**
-     * 根据用户的 wecomId 换取 JWT token
-     * @param tenantCode - 租户代码
-     * @param category - 分类
-     * @param userTag - 用户标签（如企业微信用户ID）
-     * @returns JWT token 信息
+     * Exchange JWT token based on user tag
+     * @param tenantCode - Tenant code
+     * @param category - Category
+     * @param userTag - User tag (e.g., employee ID, username)
+     * @returns JWT token information
      */
     async retrieveToken(tenantCode: string, category: string, userTag: string) {
         const params = {
@@ -113,11 +113,12 @@ export default class OmniService extends OmniServiceApi {
     }
 
     /**
-     * 获取当前用户的动作菜单
-     * @returns 用户的动作菜单列表
+     * Get current user's authorized action menus
+     * @param user - User information object
+     * @returns User's authorized action menu list
      */
-    async getMyMenusActions(user: any) {
+    async getMyAuthorizedMenus(user: any) {
         const headers = {"user": encodeURIComponent(JSON.stringify(user))};
-        return await this.get('/me/menus/actions');
+        return await this.get('/me/menus/actions', {headers});
     }
 }

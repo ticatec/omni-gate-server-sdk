@@ -1,215 +1,293 @@
 # @omni-gate/server-sdk
 
-OmniGate 后端 HTTP 调用 SDK，用于方便其他服务调用 OmniGate 服务。
+OmniGate Backend Server SDK for HTTP API calls, making it easy for other services to access OmniGate services.
 
-## 安装
+[中文文档](./README_CN.md)
+
+## Installation
 
 ```bash
 npm install @omni-gate/server-sdk
 ```
 
-## 快速开始
+## Quick Start
 
-### 初始化服务
+### Initialize Service
 
 ```typescript
 import {OmniService} from '@omni-gate/server-sdk';
 
-// 初始化服务（单例模式）
+// Initialize service (Singleton pattern)
 const omniService = OmniService.initialize({
   portal: 'https://api.omnigate.example.com',
   timeout: 30000,
   debug: false
 });
 
-// 或者直接使用 OmniServiceApi
-import {OmniServiceApi} from '@omni-gate/server-sdk';
+// Or use CommonServiceApi directly
+import {CommonServiceApi} from '@omni-gate/server-sdk';
 
-const api = new OmniServiceApi({
+const api = new CommonServiceApi({
   portal: 'https://api.omnigate.example.com',
   timeout: 30000,
   debug: true
 });
 ```
 
-### 使用示例
+### Usage Examples
 
 ```typescript
 import {OmniService} from '@omni-gate/server-sdk';
 
-// 初始化（只需执行一次）
+// Initialize (only needs to be done once)
 const service = OmniService.initialize({
   portal: 'https://api.omnigate.example.com',
   timeout: 30000
 });
 
-// 获取实例（可以在任何地方调用）
+// Get instance (can be called anywhere)
 const omniService = OmniService.getInstance();
 
-// 根据用户标签换取 JWT Token
+// Exchange JWT token with user tag
 const token = await omniService.retrieveToken('tenant123', 'wecom', 'user123');
 
-// 绑定微信员工和登录账号
+// Link WeCom employee with account
 await omniService.linkOmniAccount('tenant123', 'wecom', 'wecomUserId', 'accountCode');
 
-// 刷新访问令牌
+// Refresh access token
 const newToken = await omniService.refreshToken(userInfo);
 
-// 获取测试用的虚拟令牌
+// Retrieve dummy token for testing
 const dummyToken = await omniService.retrieveDummyToken('tenant123', {
   wecomUserId: 'user123',
   name: 'Test User'
 });
 
-// 获取当前用户的动作菜单
-const menus = await omniService.getMyMenusActions();
+// Get current user's authorized action menus
+const menus = await omniService.getMyAuthorizedMenus(user);
 ```
 
-## API 方法
+### Error Handling
+
+The SDK provides comprehensive error handling. All API calls may throw `OmniApiError` exceptions:
+
+```typescript
+import {OmniService, OmniApiError} from '@omni-gate/server-sdk';
+
+const service = OmniService.getInstance();
+
+try {
+  const token = await service.retrieveToken('tenant123', 'wecom', 'user123');
+} catch (error) {
+  if (error instanceof OmniApiError) {
+    // Check error type
+    if (error.isNetworkError()) {
+      console.error('Network error:', error.message);
+    } else if (error.isAuthenticationError()) {
+      console.error('Authentication failed, please login again');
+    } else if (error.isAuthorizationError()) {
+      console.error('Insufficient permissions');
+    } else if (error.isBusinessLogicError()) {
+      console.error('Business logic error:', error.message);
+      console.error('Error code:', error.code);
+    } else if (error.isNotFoundError()) {
+      console.error('Resource not found');
+    } else if (error.isBadRequestError()) {
+      console.error('Invalid request parameters:', error.message);
+    }
+
+    // View complete error information
+    console.error('Error details:', error.toJSON());
+    console.error('Error string:', error.toString());
+
+    // Access original error response (if available)
+    if (error.errorResponse) {
+      console.error('Request path:', error.errorResponse.path);
+      console.error('Request method:', error.errorResponse.method);
+      console.error('Timestamp:', error.errorResponse.timestamp);
+      console.error('Client IP:', error.errorResponse.client);
+    }
+  }
+}
+```
+
+#### OmniApiError Class
+
+`OmniApiError` is the SDK's error class with the following properties and methods:
+
+**Properties:**
+- `statusCode` - HTTP status code
+- `code` - Business error code (from server)
+- `errorResponse` - Complete error response object
+- `isNetworkError` - Whether it's a network error
+
+**Methods:**
+- `isBusinessLogicError()` - Check if it's a business logic error (HTTP 500)
+- `isAuthenticationError()` - Check if it's an authentication error (HTTP 401)
+- `isAuthorizationError()` - Check if it's an authorization error (HTTP 403)
+- `isNotFoundError()` - Check if it's a not found error (HTTP 404)
+- `isBadRequestError()` - Check if it's a bad request error (HTTP 400)
+- `isTimeoutError()` - Check if it's a timeout error (HTTP 408)
+- `isServiceUnavailableError()` - Check if it's a service unavailable error (HTTP 503)
+- `toJSON()` - Convert to JSON object
+- `toString()` - Convert to string
+
+## API Methods
 
 ### OmniService
 
-服务类（单例模式），提供访问 OmniGate API 的所有方法。
+Service class (Singleton pattern) that provides access to all OmniGate API methods.
 
-#### 静态方法
+#### Static Methods
 
 ##### `initialize(config?: OmniGateConfigOptions): OmniService`
 
-初始化 OmniService 单例实例。
+Initialize the OmniService singleton instance.
 
-**参数:**
-- `config.portal` (string) - OmniGate 服务的基础 URL（必需）
-- `config.timeout` (number, 可选) - 请求超时时间（毫秒），默认 120000ms
-- `config.debug` (boolean, 可选) - 是否启用调试日志，默认 false
+**Parameters:**
+- `config.portal` (string) - Base URL of the OmniGate service (required)
+- `config.timeout` (number, optional) - Request timeout in milliseconds, default 120000ms
+- `config.debug` (boolean, optional) - Enable debug logging, default false
 
-**返回:** `OmniService` 实例
+**Returns:** `OmniService` instance
 
 ---
 
 ##### `getInstance(): OmniService`
 
-获取 OmniService 单例实例。
+Get the OmniService singleton instance.
 
-**返回:** `OmniService` 实例，如果未初始化则返回 undefined
+**Returns:** `OmniService` instance, or undefined if not initialized
 
 ---
 
-#### 实例方法
+#### Instance Methods
 
 ##### `retrieveToken(tenantCode: string, category: string, userTag: string)`
 
-根据用户的 wecomId 换取 JWT token。
+Exchange JWT token based on user's wecomId.
 
-**参数:**
-- `tenantCode` (string) - 租户代码
-- `category` (string) - 分类
-- `userTag` (string) - 用户标签（如企业微信用户ID）
+**Parameters:**
+- `tenantCode` (string) - Tenant code
+- `category` (string) - Category
+- `userTag` (string) - User tag (e.g., WeCom user ID)
 
-**返回:** JWT token 信息
+**Returns:** JWT token information
 
 ---
 
 ##### `linkOmniAccount(tenantCode: string, category: string, userTag: string, accountCode: string)`
 
-把指定的微信员工和登录账号进行绑定。
+Link a WeCom employee with a login account.
 
-**参数:**
-- `tenantCode` (string) - 租户代码
-- `category` (string) - 分类
-- `userTag` (string) - 用户标签（如企业微信用户ID）
-- `accountCode` (string) - 登录账号代码
+**Parameters:**
+- `tenantCode` (string) - Tenant code
+- `category` (string) - Category
+- `userTag` (string) - User tag (e.g., WeCom user ID)
+- `accountCode` (string) - Login account code
 
-**返回:** 绑定结果
+**Returns:** Binding result
 
 ---
 
 ##### `refreshToken(user: any)`
 
-刷新访问令牌。
+Refresh access token.
 
-**参数:**
-- `user` (any) - 用户信息对象
+**Parameters:**
+- `user` (any) - User information object
 
-**返回:** 新的访问令牌
+**Returns:** New access token
 
 ---
 
 ##### `retrieveDummyToken(tenantCode: string, params: any)`
 
-获取测试用的虚拟令牌。
+Retrieve dummy user token for system operations.
 
-**参数:**
-- `tenantCode` (string) - 租户代码
-- `params` (any) - 请求参数，包含 wecomUserId 和 name 等信息
+**Parameters:**
+- `tenantCode` (string) - Tenant code
+- `params` (any) - Request parameters, including userId, name, etc.
 
-**返回:** 虚拟令牌
-
----
-
-##### `getMyMenusActions()`
-
-获取当前用户的动作菜单。
-
-**返回:** 用户的动作菜单列表
+**Returns:** Dummy user token for system operations
 
 ---
 
-### OmniServiceApi
+##### `getMyAuthorizedMenus(user: any)`
 
-基础 API 类，提供底层的 HTTP 请求方法。如果需要更灵活的控制，可以直接使用此类。
+Get current user's authorized action menus.
 
-#### 构造函数
+**Parameters:**
+- `user` (any) - User information object
+
+**Returns:** User's action menu list
+
+---
+
+### CommonServiceApi
+
+Base API class that provides low-level HTTP request methods. Use this class directly if you need more flexibility.
+
+#### Constructor
 
 ```typescript
 constructor(config: OmniGateConfigOptions)
 ```
 
-**参数:**
-- `config.portal` (string) - OmniGate 服务的基础 URL（必需）
-- `config.timeout` (number, 可选) - 请求超时时间（毫秒）
-- `config.debug` (boolean, 可选) - 是否启用调试日志
+**Parameters:**
+- `config.portal` (string) - Base URL of the OmniGate service (required)
+- `config.timeout` (number, optional) - Request timeout in milliseconds
+- `config.debug` (boolean, optional) - Enable debug logging
 
-#### 保护方法
+#### Protected Methods
 
-- `get<T>(url: string, config?: AxiosRequestConfig): Promise<T>` - 发送 GET 请求
-- `post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>` - 发送 POST 请求
-- `put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>` - 发送 PUT 请求
-- `delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>` - 发送 DELETE 请求
-- `patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>` - 发送 PATCH 请求
+- `get<T>(url: string, config?: AxiosRequestConfig): Promise<T>` - Send GET request
+- `post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>` - Send POST request
+- `put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>` - Send PUT request
+- `delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>` - Send DELETE request
+- `patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>` - Send PATCH request
 
-## 类型定义
+## Type Definitions
 
 ### OmniGateConfigOptions
 
 ```typescript
 interface OmniGateConfigOptions {
-  portal: string;        // OmniGate 服务的基础 URL（必需）
-  timeout?: number;      // 请求超时时间（毫秒），默认 120000
-  debug?: boolean;       // 是否启用调试日志，默认 false
+  portal: string;        // Base URL of the OmniGate service (required)
+  timeout?: number;      // Request timeout in milliseconds, default 120000
+  debug?: boolean;       // Enable debug logging, default false
 }
 ```
 
-## 开发
+## Development
 
 ```bash
-# 构建
+# Build
 npm run build
 
-# 清理构建文件
+# Clean build files
 npm run clean
 
-# 构建前自动清理
+# Auto clean before build
 npm run prepublishOnly
 ```
 
-## 配置说明
+## Configuration
 
-SDK 使用 log4js 进行日志记录。当 `debug` 设置为 `true` 时，会输出详细的请求和响应日志。
+The SDK uses log4js for logging. When `debug` is set to `true`, detailed request and response logs will be output.
 
-日志级别会根据 `debug` 配置自动设置：
-- `debug: true` → 日志级别 DEBUG
-- `debug: false` 或未设置 → 日志级别 OFF
+Log levels are automatically configured based on the `debug` setting:
+- `debug: true` → Log level DEBUG
+- `debug: false` or not set → Log level OFF
 
 ## License
 
 MIT
+
+## Author
+
+Henry Feng <huili.f@gmail.com>
+
+## Repository
+
+https://github.com/ticatec/omni-gate-server-sdk
