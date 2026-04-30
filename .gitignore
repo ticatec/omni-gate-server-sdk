@@ -1,0 +1,9 @@
+/.idea/
+/node_modules/
+/package-lock.json
+/package/
+/*.iml
+/dist/
+/log/
+/.env.local
+/config/aoss-sse-local.yaml

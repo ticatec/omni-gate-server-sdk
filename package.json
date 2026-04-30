@@ -1,0 +1,54 @@
+{
+  "name": "@omni-gate/server-sdk",
+  "version": "0.0.1",
+  "description": "OmniGate 后端 HTTP 调用 SDK，用于方便其他服务调用 OmniGate 服务",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf ./dist",
+    "prebuild": "npm run clean",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "omnigate",
+    "sdk",
+    "api",
+    "http",
+    "axios",
+    "typescript",
+    "backend",
+    "server"
+  ],
+  "author": {
+    "name": "Henry Feng",
+    "email": "huili.f@gmail.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ticatec/omni-gate-server-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ticatec/omni-gate-server-sdk/issues"
+  },
+  "homepage": "https://github.com/ticatec/omni-gate-server-sdk#readme",
+  "devDependencies": {
+    "@types/log4js": "^2.3.5",
+    "@types/node": "^25.5.2",
+    "axios": "^1.15.2",
+    "log4js": "^6.9.1",
+    "typescript": "^5.7.2"
+  },
+  "peerDependencies": {
+    "express": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ]
+}
